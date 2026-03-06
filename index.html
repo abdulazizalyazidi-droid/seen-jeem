@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
+<title>سين جيم</title>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&family=Cairo:wght@400;700;900&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --orange:#f97316;--orange2:#ea580c;--amber:#fbbf24;
+  --bg:#0f0a05;--card:#1a1208;--border:rgba(249,115,22,0.15);
+  --text:rgba(255,255,255,0.9);--muted:rgba(255,255,255,0.4);
+  --green:#22c55e;--red:#ef4444;--blue:#3b82f6;--purple:#a855f7;
+}
+body{font-family:'Tajawal',sans-serif;background:var(--bg);color:var(--text);height:100dvh;overflow:hidden;display:flex;flex-direction:column;position:relative}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 20% 20%,rgba(249,115,22,0.08) 0%,transparent 60%),radial-gradient(ellipse at 80% 80%,rgba(251,191,36,0.05) 0%,transparent 60%);pointer-events:none;z-index:0}
+
+/* SCREENS */
+.screen{display:none;flex:1;overflow-y:auto;padding:16px;flex-direction:column;align-items:center;position:relative;z-index:1}
+.screen.active{display:flex}
+#s-game{display:none;flex-direction:column;overflow:hidden;position:relative;z-index:1}
+#s-game.active{display:flex}
+
+/* TOAST */
+.toast{position:fixed;top:0;left:0;right:0;padding:12px;text-align:center;font-weight:700;font-size:.9rem;z-index:999;transform:translateY(-100%);transition:transform .3s;font-family:'Tajawal',sans-serif;border-bottom:1px solid rgba(255,255,255,0.1)}
+.toast.show{transform:translateY(0)}
+.ti{background:rgba(59,130,246,0.95);color:#fff}
+.to{background:rgba(34,197,94,0.95);color:#000}
+.te{background:rgba(239,68,68,0.95);color:#fff}
+
+/* HOME */
+.home-hero{text-align:center;padding:30px 0 20px;width:100%}
+.logo-ar{font-family:'Cairo',sans-serif;font-size:5rem;font-weight:900;line-height:1;background:linear-gradient(135deg,#f97316,#fbbf24,#f97316);-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-shadow:none;filter:drop-shadow(0 0 30px rgba(249,115,22,0.4))}
+.logo-sub{font-size:.9rem;color:var(--muted);margin-top:4px}
+.home-desc{background:rgba(249,115,22,0.08);border:1px solid var(--border);border-radius:16px;padding:14px 18px;text-align:center;margin-bottom:16px;width:100%;max-width:400px}
+.home-desc p{font-size:.9rem;color:var(--muted);line-height:1.6}
+.home-desc strong{color:var(--orange);font-weight:900}
+
+/* CARDS */
+.card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:18px;width:100%;max-width:400px;margin-bottom:12px}
+.card h2{font-size:.9rem;font-weight:700;color:var(--muted);margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.inp{width:100%;padding:12px 16px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:12px;color:var(--text);font-family:'Tajawal',sans-serif;font-size:1rem;outline:none;margin-bottom:10px;transition:border .2s}
+.inp:focus{border-color:var(--orange)}
+.inp::placeholder{color:rgba(255,255,255,0.2)}
+
+/* BUTTONS */
+.btn{width:100%;padding:13px;border:none;border-radius:14px;font-family:'Tajawal',sans-serif;font-size:1rem;font-weight:700;cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
+.btn:active{transform:scale(0.97)}
+.btn-orange{background:linear-gradient(135deg,#f97316,#ea580c);color:#fff;box-shadow:0 4px 20px rgba(249,115,22,0.3)}
+.btn-amber{background:linear-gradient(135deg,#fbbf24,#d97706);color:#000}
+.btn-ghost{background:rgba(255,255,255,0.05);color:var(--muted);border:1px solid rgba(255,255,255,0.08)}
+.btn-green{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff}
+.btn-red{background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff}
+.btn:disabled{opacity:0.35;cursor:not-allowed;transform:none}
+.mt8{margin-top:8px}
+.err{color:#fca5a5;font-size:.8rem;text-align:center;margin-top:-6px;margin-bottom:8px;min-height:16px}
+.divider{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.8rem;width:100%;max-width:400px;margin:4px 0}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* CATEGORIES GRID */
+.cats-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;width:100%;max-width:400px;margin-bottom:16px}
+.cat-card{background:var(--card);border:2px solid var(--border);border-radius:16px;padding:16px 12px;text-align:center;cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
+.cat-card::before{content:'';position:absolute;inset:0;opacity:0;transition:opacity .2s}
+.cat-card:active{transform:scale(0.96)}
+.cat-card.selected{border-color:var(--orange);background:rgba(249,115,22,0.12)}
+.cat-card.selected::before{opacity:1}
+.cat-emoji{font-size:2rem;margin-bottom:6px;display:block}
+.cat-name{font-size:.85rem;font-weight:700;color:var(--text)}
+.cat-count{font-size:.7rem;color:var(--muted)}
+
+/* WAITING ROOM */
+.room-code-big{font-size:3.5rem;font-weight:900;letter-spacing:10px;color:var(--amber);text-align:center;margin:10px 0;font-family:'Cairo',sans-serif}
+.teams-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:400px;margin-bottom:12px}
+.team-box{border-radius:16px;padding:14px;border:2px solid;text-align:center}
+.team-box.t1{border-color:rgba(59,130,246,0.4);background:rgba(59,130,246,0.08)}
+.team-box.t2{border-color:rgba(239,68,68,0.4);background:rgba(239,68,68,0.08)}
+.team-name{font-weight:900;font-size:.9rem;margin-bottom:8px}
+.team-players{display:flex;flex-direction:column;gap:4px;min-height:40px}
+.tp{font-size:.8rem;padding:4px 8px;border-radius:8px;background:rgba(255,255,255,0.05)}
+.tp.me{font-weight:700}
+.wdots::after{content:'...';animation:d 1.5s infinite}
+@keyframes d{0%{content:'.'}33%{content:'..'}66%{content:'...'}100%{content:'.'}}
+
+/* GAME SCREEN */
+.game-header{flex-shrink:0;padding:12px 16px 8px;background:rgba(0,0,0,0.3);border-bottom:1px solid var(--border)}
+.game-scores{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin-bottom:8px}
+.score-box{padding:10px;border-radius:14px;text-align:center}
+.score-box.t1{background:rgba(59,130,246,0.15);border:1px solid rgba(59,130,246,0.3)}
+.score-box.t2{background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.3)}
+.score-box.active-team{box-shadow:0 0 20px rgba(249,115,22,0.4);border-color:var(--orange)!important}
+.score-num{font-size:1.8rem;font-weight:900;color:var(--amber)}
+.score-name{font-size:.7rem;color:var(--muted);font-weight:700}
+.vs-badge{font-size:.8rem;font-weight:900;color:var(--muted);text-align:center}
+.round-info{display:flex;justify-content:space-between;align-items:center}
+.round-badge{background:rgba(249,115,22,0.15);border:1px solid rgba(249,115,22,0.3);color:var(--orange);padding:4px 12px;border-radius:99px;font-size:.78rem;font-weight:700}
+.q-timer{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:.9rem;flex-shrink:0}
+
+/* QUESTION AREA */
+.q-area{flex:1;overflow-y:auto;padding:14px 16px}
+.cat-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:99px;font-size:.8rem;font-weight:700;margin-bottom:12px}
+.q-text{font-size:1.15rem;font-weight:700;line-height:1.5;margin-bottom:14px;color:var(--text)}
+.q-loading{text-align:center;padding:30px;color:var(--muted)}
+.spinner{width:32px;height:32px;border:3px solid rgba(249,115,22,0.2);border-top-color:var(--orange);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 10px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ANSWER AREA */
+.ans-area{flex-shrink:0;padding:10px 16px 14px;background:rgba(0,0,0,0.3);border-top:1px solid var(--border)}
+.turn-label{text-align:center;font-size:.82rem;color:var(--muted);margin-bottom:8px;font-weight:700}
+.turn-label span{color:var(--orange)}
+.ans-inp{width:100%;padding:12px 16px;background:rgba(255,255,255,0.06);border:2px solid rgba(255,255,255,0.1);border-radius:14px;color:var(--text);font-family:'Tajawal',sans-serif;font-size:1.05rem;outline:none;margin-bottom:8px;transition:border .2s}
+.ans-inp:focus{border-color:var(--orange)}
+.ans-inp::placeholder{color:rgba(255,255,255,0.2)}
+.ans-inp:disabled{opacity:0.4}
+.ans-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.helps-row{display:flex;gap:6px;margin-bottom:8px;justify-content:center}
+.help-btn{flex:1;max-width:110px;padding:8px 6px;border:1px solid rgba(255,255,255,0.12);border-radius:10px;background:rgba(255,255,255,0.05);color:var(--text);font-family:'Tajawal',sans-serif;font-size:.75rem;font-weight:700;cursor:pointer;transition:all .2s;text-align:center}
+.help-btn:active{transform:scale(0.95)}
+.help-btn:disabled{opacity:0.3;cursor:not-allowed}
+.help-btn .hb-emoji{font-size:1.1rem;display:block;margin-bottom:2px}
+.help-used{text-decoration:line-through;opacity:0.3}
+
+/* RESULT OVERLAY */
+.result-overlay{position:fixed;inset:0;z-index:200;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,0.85);backdrop-filter:blur(8px);padding:20px}
+.result-overlay.show{display:flex}
+.result-box{background:var(--card);border:2px solid var(--border);border-radius:24px;padding:24px;width:100%;max-width:340px;text-align:center}
+.result-icon{font-size:4rem;margin-bottom:8px}
+.result-title{font-size:1.5rem;font-weight:900;margin-bottom:6px}
+.result-answer{background:rgba(255,255,255,0.06);border-radius:12px;padding:10px 16px;font-size:.9rem;color:var(--muted);margin-bottom:16px}
+.result-answer strong{color:var(--text)}
+.result-pts{font-size:1.3rem;font-weight:900;color:var(--amber);margin-bottom:20px}
+
+/* FINAL RESULTS */
+.final-wrap{width:100%;max-width:400px;text-align:center}
+.winner-box{background:linear-gradient(135deg,rgba(251,191,36,0.15),rgba(249,115,22,0.1));border:2px solid rgba(251,191,36,0.4);border-radius:24px;padding:24px;margin-bottom:16px}
+.winner-emoji{font-size:4rem;margin-bottom:8px}
+.winner-name{font-size:1.8rem;font-weight:900;color:var(--amber)}
+.winner-label{font-size:.9rem;color:var(--muted)}
+.final-scores{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.fs-box{border-radius:16px;padding:16px;text-align:center}
+.fs-box.t1{background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.3)}
+.fs-box.t2{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3)}
+.fs-score{font-size:2.5rem;font-weight:900;color:var(--amber)}
+.fs-name{font-size:.8rem;color:var(--muted);font-weight:700}
+
+/* WAITING FOR ANSWER overlay */
+.waiting-ans{background:rgba(0,0,0,0.6);border-radius:12px;padding:12px;text-align:center;color:var(--muted);font-size:.9rem}
+
+/* HINT BOX */
+.hint-reveal{background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.3);border-radius:12px;padding:10px 14px;margin-bottom:8px;font-size:.9rem;color:#86efac;font-weight:700;text-align:center;display:none}
+.hint-reveal.show{display:block}
+
+canvas{position:fixed;top:0;left:0;pointer-events:none;z-index:300}
+
+/* CATEGORY COLORS */
+.c-culture{background:rgba(249,115,22,0.15);border-color:rgba(249,115,22,0.4);color:#fdba74}
+.c-sports{background:rgba(34,197,94,0.15);border-color:rgba(34,197,94,0.4);color:#86efac}
+.c-movies{background:rgba(168,85,247,0.15);border-color:rgba(168,85,247,0.4);color:#d8b4fe}
+.c-food{background:rgba(251,191,36,0.15);border-color:rgba(251,191,36,0.4);color:#fde68a}
+.c-geo{background:rgba(59,130,246,0.15);border-color:rgba(59,130,246,0.4);color:#93c5fd}
+.c-science{background:rgba(20,184,166,0.15);border-color:rgba(20,184,166,0.4);color:#5eead4}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(249,115,22,0.3);border-radius:99px}
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+<canvas id="cv"></canvas>
+
+<!-- HOME -->
+<div class="screen active" id="s-home">
+  <div class="home-hero">
+    <div class="logo-ar">سين جيم</div>
+    <div class="logo-sub">الجواب عليك، والسؤال علينا</div>
+  </div>
+  <div class="home-desc">
+    <p><strong>6 فئات</strong> — ثقافة، رياضة، أفلام، طعام، جغرافيا، علوم<br>فريقين يتنافسان — <strong>Claude AI</strong> يحكم الأجوبة</p>
+  </div>
+  <div class="card">
+    <h2>👤 اسمك</h2>
+    <input class="inp" id="playerName" placeholder="اكتب اسمك" maxlength="15">
+    <div class="err" id="nameErr"></div>
+    <button class="btn btn-orange" onclick="goToSetup()">ابدأ اللعب ▶</button>
+  </div>
+</div>
+
+<!-- SETUP -->
+<div class="screen" id="s-setup">
+  <div style="font-size:1.4rem;font-weight:900;text-align:center;margin:16px 0 4px">اختر الفئات 🎯</div>
+  <div style="font-size:.82rem;color:var(--muted);text-align:center;margin-bottom:14px">اختر من 1 إلى 6 فئات للعبة</div>
+  <div class="cats-grid">
+    <div class="cat-card selected" data-cat="culture" onclick="toggleCat(this)">
+      <span class="cat-emoji">🧠</span>
+      <div class="cat-name">ثقافة عامة</div>
+    </div>
+    <div class="cat-card selected" data-cat="sports" onclick="toggleCat(this)">
+      <span class="cat-emoji">⚽</span>
+      <div class="cat-name">رياضة</div>
+    </div>
+    <div class="cat-card selected" data-cat="movies" onclick="toggleCat(this)">
+      <span class="cat-emoji">🎬</span>
+      <div class="cat-name">أفلام ومسلسلات</div>
+    </div>
+    <div class="cat-card selected" data-cat="food" onclick="toggleCat(this)">
+      <span class="cat-emoji">🍔</span>
+      <div class="cat-name">طعام وأكل</div>
+    </div>
+    <div class="cat-card selected" data-cat="geo" onclick="toggleCat(this)">
+      <span class="cat-emoji">🌍</span>
+      <div class="cat-name">جغرافيا وتاريخ</div>
+    </div>
+    <div class="cat-card selected" data-cat="science" onclick="toggleCat(this)">
+      <span class="cat-emoji">🔬</span>
+      <div class="cat-name">علوم وتقنية</div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>🎮 وضع اللعب</h2>
+    <button class="btn btn-orange" onclick="createRoom()">🏠 إنشاء غرفة</button>
+    <div class="divider mt8" style="margin-bottom:8px">أو</div>
+    <input class="inp" id="joinCode" placeholder="رقم الغرفة" maxlength="4" style="text-align:center;font-size:1.4rem;letter-spacing:6px" oninput="this.value=this.value.replace(/\D/g,'')">
+    <button class="btn btn-ghost" onclick="joinRoom()">انضم لغرفة 🚪</button>
+  </div>
+  <button class="btn btn-ghost" onclick="show('s-home')" style="width:100%;max-width:400px;margin-bottom:20px">← رجوع</button>
+</div>
+
+<!-- WAITING ROOM -->
+<div class="screen" id="s-wait">
+  <div style="text-align:center;margin-top:10px;margin-bottom:4px">
+    <div style="font-size:.85rem;color:var(--muted)">شارك الرقم مع أصحابك</div>
+    <div class="room-code-big" id="showCode">----</div>
+  </div>
+  <div class="teams-row">
+    <div class="team-box t1">
+      <div class="team-name" style="color:#93c5fd">🔵 الفريق الأزرق</div>
+      <div class="team-players" id="team1Players"></div>
+    </div>
+    <div class="team-box t2">
+      <div class="team-name" style="color:#fca5a5">🔴 الفريق الأحمر</div>
+      <div class="team-players" id="team2Players"></div>
+    </div>
+  </div>
+  <div class="card" style="width:100%;max-width:400px">
+    <h2>⚙️ إعدادات اللعبة</h2>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <span style="font-size:.85rem;color:var(--muted)">عدد الأسئلة لكل فريق</span>
+      <div style="display:flex;align-items:center;gap:10px">
+        <button onclick="changeQCount(-1)" style="width:30px;height:30px;border-radius:8px;border:1px solid var(--border);background:rgba(255,255,255,0.06);color:var(--text);font-size:1.2rem;cursor:pointer">-</button>
+        <span id="qCountDisplay" style="font-weight:900;font-size:1.1rem;color:var(--amber);min-width:20px;text-align:center">6</span>
+        <button onclick="changeQCount(1)" style="width:30px;height:30px;border-radius:8px;border:1px solid var(--border);background:rgba(255,255,255,0.06);color:var(--text);font-size:1.2rem;cursor:pointer">+</button>
+      </div>
+    </div>
+    <div id="hostWaitCtrl" style="display:none">
+      <button class="btn btn-orange" id="startBtn" onclick="startGame()" disabled>🚀 ابدأ اللعبة</button>
+      <div style="font-size:.72rem;color:var(--muted);text-align:center;margin-top:6px">يحتاج لاعب واحد من كل فريق على الأقل</div>
+    </div>
+    <div id="guestWaitCtrl" style="display:none;text-align:center;color:var(--muted);font-size:.9rem">
+      في انتظار صاحب الغرفة<span class="wdots"></span>
+    </div>
+  </div>
+  <div style="width:100%;max-width:400px">
+    <button class="btn btn-ghost" onclick="goHome()">🏠 رجوع</button>
+  </div>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="s-game">
+  <div class="game-header">
+    <div class="game-scores">
+      <div class="score-box t1" id="score1Box">
+        <div class="score-num" id="score1">0</div>
+        <div class="score-name" id="team1Name">الفريق الأزرق</div>
+      </div>
+      <div class="vs-badge">VS</div>
+      <div class="score-box t2" id="score2Box">
+        <div class="score-num" id="score2">0</div>
+        <div class="score-name" id="team2Name">الفريق الأحمر</div>
+      </div>
+    </div>
+    <div class="round-info">
+      <div class="round-badge" id="roundBadge">سؤال 1/12</div>
+      <div style="font-size:.78rem;color:var(--muted)" id="turnLabel">دور الفريق الأزرق</div>
+      <div class="q-timer" id="qTimer">--</div>
+    </div>
+  </div>
+
+  <div class="q-area" id="qArea">
+    <div class="q-loading">
+      <div class="spinner"></div>
+      <div>جاري تحضير السؤال<span class="wdots"></span></div>
+    </div>
+  </div>
+
+  <div class="ans-area" id="ansArea">
+    <div class="hint-reveal" id="hintReveal"></div>
+    <div class="turn-label" id="ansLabel">دور <span id="ansTeamName">-</span></div>
+    <input class="ans-inp" id="ansInp" placeholder="اكتب جوابك هنا..." maxlength="100">
+    <div class="helps-row" id="helpsRow">
+      <button class="help-btn" id="help1" onclick="useHelp(1)">
+        <span class="hb-emoji">📞</span>اتصل بصديق
+      </button>
+      <button class="help-btn" id="help2" onclick="useHelp(2)">
+        <span class="hb-emoji">👥</span>رأي الجمهور
+      </button>
+      <button class="help-btn" id="help3" onclick="useHelp(3)">
+        <span class="hb-emoji">⏭️</span>تخطي
+      </button>
+    </div>
+    <div class="ans-btns">
+      <button class="btn btn-ghost" id="skipBtn" onclick="skipQuestion()" disabled>تخطي ⏭️</button>
+      <button class="btn btn-orange" id="sendBtn" onclick="submitAnswer()" disabled>إرسال ✓</button>
+    </div>
+    <div id="waitingDiv" class="waiting-ans" style="display:none">⏳ في انتظار إجابة الفريق الآخر<span class="wdots"></span></div>
+  </div>
+</div>
+
+<!-- RESULT OVERLAY -->
+<div class="result-overlay" id="resultOverlay">
+  <div class="result-box">
+    <div class="result-icon" id="resIcon">🎉</div>
+    <div class="result-title" id="resTitle">إجابة صحيحة!</div>
+    <div class="result-answer" id="resAnswer"></div>
+    <div class="result-pts" id="resPts"></div>
+    <button class="btn btn-orange" onclick="closeResult()">التالي ▶</button>
+  </div>
+</div>
+
+<!-- FINAL RESULTS -->
+<div class="screen" id="s-final">
+  <div style="font-size:1.5rem;font-weight:900;text-align:center;margin:16px 0 12px">🏆 النتيجة النهائية</div>
+  <div class="final-wrap">
+    <div class="winner-box" id="winnerBox">
+      <div class="winner-emoji" id="winnerEmoji">🏆</div>
+      <div class="winner-name" id="winnerName">--</div>
+      <div class="winner-label">فاز باللعبة!</div>
+    </div>
+    <div class="final-scores">
+      <div class="fs-box t1">
+        <div class="fs-score" id="finalScore1">0</div>
+        <div class="fs-name">🔵 الفريق الأزرق</div>
+      </div>
+      <div class="fs-box t2">
+        <div class="fs-score" id="finalScore2">0</div>
+        <div class="fs-name">🔴 الفريق الأحمر</div>
+      </div>
+    </div>
+    <div style="width:100%">
+      <button class="btn btn-orange" onclick="playAgain()">🔄 لعبة جديدة</button>
+      <button class="btn btn-ghost mt8" onclick="goHome()">🏠 الرئيسية</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// FIREBASE - initialized synchronously after DOM
+var db = null;
+
+const CATS={
+  culture:{name:'ثقافة عامة',emoji:'🧠',cls:'c-culture'},
+  sports:{name:'رياضة',emoji:'⚽',cls:'c-sports'},
+  movies:{name:'أفلام ومسلسلات',emoji:'🎬',cls:'c-movies'},
+  food:{name:'طعام وأكل',emoji:'🍔',cls:'c-food'},
+  geo:{name:'جغرافيا وتاريخ',emoji:'🌍',cls:'c-geo'},
+  science:{name:'علوم وتقنية',emoji:'🔬',cls:'c-science'},
+};
+
+var myName='';
+var myId='';
+var roomCode='';
+var isHost=false;
+var myTeam=0;
+var roomRef=null;
+var gData=null;
+var selectedCats=['culture','sports','movies','food','geo','science'];
+var qCount=6;
+var timerInt=null;
+var currentQ=null;
+var helpUsed={1:false,2:false,3:false};
+var pendingResult=null;
+
+// UTILS
+function ss(msg,t='i',ms=3000){
+  const b=document.getElementById('toast');
+  b.textContent=msg;b.className=`toast show t${t}`;
+  setTimeout(()=>b.classList.remove('show'),ms);
+}
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('s-game').classList.remove('active');
+  if(id==='s-game'){document.getElementById('s-game').classList.add('active');}
+  else{document.getElementById(id).classList.add('active');}
+}
+function goHome(){
+  clearInterval(timerInt);roomRef?.off();roomRef=null;gData=null;
+  myTeam=0;isHost=false;roomCode='';currentQ=null;
+  show('s-home');
+}
+
+// HOME
+function goToSetup(){
+  const n=document.getElementById('playerName').value.trim();
+  const err=document.getElementById('nameErr');
+  if(n.length<2){err.textContent='الاسم حرفين على الأقل';return;}
+  myName=n;myId='p_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,6);
+  localStorage.setItem('sjName',n);
+  show('s-setup');
+}
+
+function toggleCat(el){
+  const cat=el.dataset.cat;
+  el.classList.toggle('selected');
+  selectedCats=Array.from(document.querySelectorAll('.cat-card.selected')).map(c=>c.dataset.cat);
+}
+
+function changeQCount(d){
+  qCount=Math.max(1,Math.min(10,qCount+d));
+  document.getElementById('qCountDisplay').textContent=qCount;
+  if(roomCode&&isHost)db.ref(`sj/${roomCode}/settings/qCount`).set(qCount);
+}
+
+// ROOM
+async function createRoom(){
+  if(!db){ss('جاري تحميل الاتصال، انتظر لحظة...','e');return;}
+  if(selectedCats.length===0){ss('اختر فئة واحدة على الأقل','e');return;}
+  roomCode=Math.floor(1000+Math.random()*9000).toString();isHost=true;myTeam=1;
+  try{
+    await db.ref(`sj/${roomCode}`).set({
+      host:myId,status:'waiting',
+      settings:{cats:selectedCats,qCount,totalQ:qCount*2},
+      teams:{
+        t1:{name:'الفريق الأزرق',score:0,players:{[myId]:{name:myName,isHost:true}}},
+        t2:{name:'الفريق الأحمر',score:0,players:{}}
+      },
+      currentQ:0,currentTeam:1,questions:[]
+    });
+    db.ref(`sj/${roomCode}/teams/t1/players/${myId}`).onDisconnect().remove();
+    document.getElementById('showCode').textContent=roomCode;
+    document.getElementById('hostWaitCtrl').style.display='block';
+    document.getElementById('guestWaitCtrl').style.display='none';
+    listenRoom();show('s-wait');ss('الغرفة جاهزة! 🎉','o');
+  }catch(e){ss('خطأ: '+e.message,'e');}
+}
+
+async function joinRoom(){
+  if(!db){ss('جاري تحميل الاتصال، انتظر لحظة...','e');return;}
+  const code=document.getElementById('joinCode').value.trim();
+  if(code.length!==4){ss('رقم الغرفة 4 أرقام','e');return;}
+  try{
+    const snap=await db.ref(`sj/${code}`).get();
+    if(!snap.exists()){ss('الغرفة غير موجودة','e');return;}
+    const d=snap.val();
+    if(d.status!=='waiting'){ss('اللعبة بدأت!','e');return;}
+    // join team 2
+    const t2Players=Object.keys(d.teams?.t2?.players||{}).length;
+    const t1Players=Object.keys(d.teams?.t1?.players||{}).length;
+    // balance teams
+    const joinTeam=t1Players<=t2Players?'t1':'t2';
+    myTeam=joinTeam==='t1'?1:2;
+    roomCode=code;isHost=false;
+    await db.ref(`sj/${roomCode}/teams/${joinTeam}/players/${myId}`).set({name:myName,isHost:false});
+    db.ref(`sj/${roomCode}/teams/${joinTeam}/players/${myId}`).onDisconnect().remove();
+    document.getElementById('showCode').textContent=roomCode;
+    document.getElementById('hostWaitCtrl').style.display='none';
+    document.getElementById('guestWaitCtrl').style.display='block';
+    listenRoom();show('s-wait');ss('انضممت ✅','o');
+  }catch(e){ss('خطأ: '+e.message,'e');}
+}
+
+function listenRoom(){
+  roomRef=db.ref(`sj/${roomCode}`);
+  roomRef.on('value',snap=>{
+    if(!snap.exists())return;
+    const d=snap.val();gData=d;
+    if(d.status==='waiting')updateWaitUI(d);
+    else if(d.status==='playing')onPlaying(d);
+    else if(d.status==='finished')onFinished(d);
+  });
+}
+
+function updateWaitUI(d){
+  const t1=Object.values(d.teams?.t1?.players||{});
+  const t2=Object.values(d.teams?.t2?.players||{});
+  document.getElementById('team1Players').innerHTML=t1.map(p=>`<div class="tp ${p.name===myName?'me':''}">${p.isHost?'👑 ':''} ${p.name}</div>`).join('')||'<div style="color:var(--muted);font-size:.75rem">لا يوجد لاعبون</div>';
+  document.getElementById('team2Players').innerHTML=t2.map(p=>`<div class="tp ${p.name===myName?'me':''}">${p.isHost?'👑 ':''} ${p.name}</div>`).join('')||'<div style="color:var(--muted);font-size:.75rem">لا يوجد لاعبون</div>';
+  if(isHost){
+    const hasT1=t1.length>0,hasT2=t2.length>0;
+    document.getElementById('startBtn').disabled=!(hasT1&&hasT2);
+  }
+  if(d.settings?.qCount){document.getElementById('qCountDisplay').textContent=d.settings.qCount;qCount=d.settings.qCount;}
+}
+
+async function startGame(){
+  try{
+    await db.ref(`sj/${roomCode}/status`).set('playing');
+    await nextQuestion(1,1);
+  }catch(e){ss('خطأ: '+e.message,'e');}
+}
+
+// GAME LOGIC
+async function nextQuestion(qNum,team){
+  if(!isHost)return;
+  const d=gData;
+  const cats=d.settings?.cats||selectedCats;
+  const cat=cats[Math.floor(Math.random()*cats.length)];
+  const totalQ=d.settings?.totalQ||(qCount*2);
+  await db.ref(`sj/${roomCode}`).update({
+    currentQ:qNum,currentTeam:team,
+    currentQuestion:{cat,status:'loading',answer:'',hint:'',skipped:false},
+    [`teams/t1/helps`]:{h1:false,h2:false,h3:false},
+    [`teams/t2/helps`]:{h1:false,h2:false,h3:false},
+  });
+  // generate question
+  generateQuestion(cat,qNum,totalQ);
+}
+
+async function generateQuestion(cat,qNum,totalQ){
+  if(!isHost)return;
+  const catInfo=CATS[cat];
+  const prompt=`أنت مسابق عربي محترف في لعبة سين جيم.
+
+اكتب سؤالاً واحداً جديداً وممتعاً في فئة "${catInfo.name}".
+
+القواعد:
+- السؤال يكون واضحاً وله إجابة واحدة محددة
+- مستوى متوسط الصعوبة
+- الإجابة لا تتجاوز 3 كلمات
+- تلميح مفيد بدون كشف الإجابة مباشرة
+
+أجب بـ JSON فقط بهذا الشكل بالضبط بدون أي نص آخر:
+{"q":"نص السؤال","a":"الإجابة الصحيحة","hint":"تلميح مفيد"}`;
+
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:300,
+        messages:[{role:'user',content:prompt}]
+      })
+    });
+    const data=await res.json();
+    const txt=data.content?.map(i=>i.text||'').join('').trim();
+    const clean=txt.replace(/```json|```/g,'').trim();
+    const parsed=JSON.parse(clean);
+    await db.ref(`sj/${roomCode}/currentQuestion`).update({
+      q:parsed.q,answer:parsed.a,hint:parsed.hint,status:'ready',cat
+    });
+  }catch(e){
+    // fallback question
+    const fallbacks={
+      culture:[{q:'ما هي عاصمة المملكة العربية السعودية؟',a:'الرياض',hint:'مدينة في وسط الجزيرة العربية'}],
+      sports:[{q:'كم عدد لاعبي كرة القدم في الفريق الواحد؟',a:'11 لاعب',hint:'رقم أقل من 12'}],
+      movies:[{q:'من أخرج فيلم Avatar الأول؟',a:'جيمس كاميرون',hint:'أخرج أيضاً فيلم Titanic'}],
+      food:[{q:'ما الفاكهة التي تسمى ملك الفواكه؟',a:'المانجو',hint:'فاكهة استوائية صفراء'}],
+      geo:[{q:'ما هو أكبر بلد في العالم من حيث المساحة؟',a:'روسيا',hint:'يمتد عبر قارتين'}],
+      science:[{q:'ما هو الرمز الكيميائي للذهب؟',a:'Au',hint:'من اللاتينية Aurum'}],
+    };
+    const fb=fallbacks[cat]||fallbacks.culture;
+    const q=fb[Math.floor(Math.random()*fb.length)];
+    await db.ref(`sj/${roomCode}/currentQuestion`).update({...q,status:'ready',cat});
+  }
+}
+
+function onPlaying(d){
+  show('s-game');
+  const q=d.currentQuestion;
+  const totalQ=d.settings?.totalQ||(qCount*2);
+  // scores
+  document.getElementById('score1').textContent=d.teams?.t1?.score||0;
+  document.getElementById('score2').textContent=d.teams?.t2?.score||0;
+  document.getElementById('roundBadge').textContent=`سؤال ${d.currentQ}/${totalQ}`;
+  const ct=d.currentTeam||1;
+  const tName=ct===1?'الفريق الأزرق':'الفريق الأحمر';
+  document.getElementById('turnLabel').textContent=`دور ${tName}`;
+  document.getElementById('score1Box').classList.toggle('active-team',ct===1);
+  document.getElementById('score2Box').classList.toggle('active-team',ct===2);
+
+  // am I playing?
+  const myTurn=myTeam===ct;
+  document.getElementById('ansLabel').style.display='block';
+  document.getElementById('ansTeamName').textContent=tName;
+
+  if(!q||q.status==='loading'){
+    document.getElementById('qArea').innerHTML=`<div class="q-loading"><div class="spinner"></div><div>جاري تحضير السؤال<span class="wdots"></span></div></div>`;
+    lockInput();return;
+  }
+  if(q.status==='ready'){
+    currentQ=q;
+    renderQuestion(q);
+    if(myTurn){
+      unlockInput(q);
+      // helps
+      const myTeamKey=myTeam===1?'t1':'t2';
+      const helps=d.teams?.[myTeamKey]?.helps||{};
+      helpUsed={1:helps.h1||false,2:helps.h2||false,3:helps.h3||false};
+      updateHelps();
+    }else{
+      lockInput();
+      document.getElementById('waitingDiv').style.display='block';
+      document.getElementById('ansArea').querySelector('.helps-row').style.display='none';
+      document.getElementById('skipBtn').style.display='none';
+    }
+    if(q.hint&&d.teams?.[myTeam===1?'t1':'t2']?.helps?.h2){
+      document.getElementById('hintReveal').textContent='💡 تلميح: '+q.hint;
+      document.getElementById('hintReveal').classList.add('show');
+    }
+  }
+  if(q.status==='answered'&&!document.getElementById('resultOverlay').classList.contains('show')){
+    if(pendingResult){showResult(pendingResult);pendingResult=null;}
+  }
+}
+
+function renderQuestion(q){
+  const cat=CATS[q.cat]||CATS.culture;
+  document.getElementById('qArea').innerHTML=`
+    <div class="cat-pill ${cat.cls}"><span>${cat.emoji}</span>${cat.name}</div>
+    <div class="q-text">${q.q||'جاري التحميل...'}</div>
+  `;
+}
+
+function lockInput(){
+  document.getElementById('ansInp').disabled=true;
+  document.getElementById('sendBtn').disabled=true;
+  document.getElementById('skipBtn').disabled=true;
+  document.getElementById('waitingDiv').style.display='block';
+  document.getElementById('ansArea').querySelector('.helps-row').style.display='none';
+  document.getElementById('skipBtn').style.display='none';
+}
+
+function unlockInput(q){
+  const inp=document.getElementById('ansInp');
+  inp.disabled=false;inp.value='';inp.focus();
+  document.getElementById('sendBtn').disabled=false;
+  document.getElementById('skipBtn').disabled=false;
+  document.getElementById('waitingDiv').style.display='none';
+  document.getElementById('ansArea').querySelector('.helps-row').style.display='flex';
+  document.getElementById('skipBtn').style.display='';
+  document.getElementById('hintReveal').classList.remove('show');
+  // timer
+  startQTimer(45);
+  // input enable send
+  inp.oninput=()=>{
+    document.getElementById('sendBtn').disabled=inp.value.trim().length===0;
+  };
+  inp.onkeydown=e=>{if(e.key==='Enter'&&!document.getElementById('sendBtn').disabled)submitAnswer();};
+}
+
+function updateHelps(){
+  [1,2,3].forEach(i=>{
+    const btn=document.getElementById(`help${i}`);
+    if(helpUsed[i]){btn.disabled=true;btn.classList.add('help-used');}
+    else{btn.disabled=false;btn.classList.remove('help-used');}
+  });
+}
+
+function startQTimer(sec){
+  clearInterval(timerInt);
+  let left=sec;
+  const el=document.getElementById('qTimer');
+  const upd=()=>{
+    const pct=(left/sec)*360;
+    const c=left>20?'#22c55e':left>10?'#fbbf24':'#ef4444';
+    el.style.background=`conic-gradient(${c} ${pct}deg,rgba(255,255,255,0.1) ${pct}deg)`;
+    el.textContent=left;
+  };
+  upd();
+  timerInt=setInterval(()=>{left--;upd();if(left<=0){clearInterval(timerInt);skipQuestion();}},1000);
+}
+
+async function useHelp(n){
+  if(helpUsed[n])return;
+  helpUsed[n]=true;
+  const myTeamKey=myTeam===1?'t1':'t2';
+  await db.ref(`sj/${roomCode}/teams/${myTeamKey}/helps/h${n}`).set(true);
+  updateHelps();
+  if(n===1){ss('📞 صديقك يقول: '+makeFriendHint(currentQ?.answer),'i',4000);}
+  if(n===2){
+    document.getElementById('hintReveal').textContent='💡 تلميح: '+(currentQ?.hint||'فكر أكثر!');
+    document.getElementById('hintReveal').classList.add('show');
+  }
+  if(n===3){skipQuestion();}
+}
+
+function makeFriendHint(ans){
+  if(!ans)return'مو عارف!';
+  const a=ans.toString();
+  return a.length<=3?`أعتقد هو "${a}"!`:`يبدأ بـ "${a[0]}" وفيه ${a.length} حروف`;
+}
+
+async function submitAnswer(){
+  const v=document.getElementById('ansInp').value.trim();
+  if(!v||!currentQ)return;
+  clearInterval(timerInt);
+  lockInput();
+  document.getElementById('sendBtn').disabled=true;
+  // judge with Claude
+  const correct=await judgeAnswer(currentQ.q,currentQ.answer,v);
+  const pts=correct?10:0;
+  const myTeamKey=myTeam===1?'t1':'t2';
+  const newScore=(gData?.teams?.[myTeamKey]?.score||0)+pts;
+  pendingResult={correct,userAns:v,correctAns:currentQ.answer,pts};
+  await db.ref(`sj/${roomCode}`).update({
+    [`teams/${myTeamKey}/score`]:newScore,
+    'currentQuestion/status':'answered',
+    'currentQuestion/userAnswer':v,
+    'currentQuestion/correct':correct,
+  });
+  showResult(pendingResult);pendingResult=null;
+}
+
+async function judgeAnswer(question,correct,userAnswer){
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:50,
+        messages:[{role:'user',content:`سؤال: "${question}"
+الإجابة الصحيحة: "${correct}"
+إجابة اللاعب: "${userAnswer}"
+
+هل إجابة اللاعب صحيحة؟ (تقبل الإجابات المرادفة والقريبة من الصحيح)
+أجب بـ JSON فقط: {"correct":true} أو {"correct":false}`}]
+      })
+    });
+    const data=await res.json();
+    const txt=data.content?.map(i=>i.text||'').join('').trim();
+    const parsed=JSON.parse(txt.replace(/```json|```/g,'').trim());
+    return parsed.correct===true;
+  }catch(e){
+    // simple check
+    return userAnswer.toLowerCase().includes(correct.toLowerCase())||correct.toLowerCase().includes(userAnswer.toLowerCase());
+  }
+}
+
+async function skipQuestion(){
+  if(myTeam!==gData?.currentTeam)return;
+  clearInterval(timerInt);lockInput();
+  pendingResult={correct:false,userAns:'(تخطي)',correctAns:currentQ?.answer||'--',pts:0};
+  await db.ref(`sj/${roomCode}/currentQuestion/status`).set('answered');
+  showResult(pendingResult);pendingResult=null;
+}
+
+function showResult(r){
+  document.getElementById('resultOverlay').classList.add('show');
+  document.getElementById('resIcon').textContent=r.correct?'🎉':'❌';
+  document.getElementById('resTitle').textContent=r.correct?'إجابة صحيحة! 🎊':'إجابة خاطئة!';
+  document.getElementById('resAnswer').innerHTML=`إجابتك: <strong>${r.userAns}</strong><br>الصحيح: <strong>${r.correctAns}</strong>`;
+  document.getElementById('resPts').textContent=r.correct?'+10 نقاط 🌟':'لا نقاط 😔';
+  if(r.correct)confetti();
+}
+
+async function closeResult(){
+  document.getElementById('resultOverlay').classList.remove('show');
+  if(!isHost)return;
+  const d=gData;
+  const totalQ=d.settings?.totalQ||(qCount*2);
+  const nextQ=(d.currentQ||0)+1;
+  if(nextQ>totalQ){
+    await db.ref(`sj/${roomCode}/status`).set('finished');
+  }else{
+    const nextTeam=d.currentTeam===1?2:1;
+    await nextQuestion(nextQ,nextTeam);
+  }
+}
+
+function onFinished(d){
+  clearInterval(timerInt);show('s-final');confetti();
+  const s1=d.teams?.t1?.score||0,s2=d.teams?.t2?.score||0;
+  document.getElementById('finalScore1').textContent=s1;
+  document.getElementById('finalScore2').textContent=s2;
+  if(s1>s2){document.getElementById('winnerName').textContent='الفريق الأزرق 🔵';document.getElementById('winnerEmoji').textContent='🏆';}
+  else if(s2>s1){document.getElementById('winnerName').textContent='الفريق الأحمر 🔴';document.getElementById('winnerEmoji').textContent='🏆';}
+  else{document.getElementById('winnerName').textContent='تعادل!';document.getElementById('winnerEmoji').textContent='🤝';}
+}
+
+async function playAgain(){
+  if(!isHost){ss('فقط صاحب الغرفة','i');return;}
+  await db.ref(`sj/${roomCode}`).update({
+    status:'waiting',currentQ:0,currentTeam:1,currentQuestion:null,
+    'teams/t1/score':0,'teams/t2/score':0
+  });
+  show('s-wait');
+}
+
+function confetti(){
+  const cv=document.getElementById('cv');const ctx=cv.getContext('2d');
+  cv.width=window.innerWidth;cv.height=window.innerHeight;
+  const CL=['#f97316','#fbbf24','#22c55e','#3b82f6','#a855f7','#ef4444'];
+  const ps=Array.from({length:80},()=>({x:Math.random()*cv.width,y:-10,w:Math.random()*10+4,h:Math.random()*5+3,c:CL[Math.floor(Math.random()*CL.length)],spd:Math.random()*3+2,ang:Math.random()*360,spin:Math.random()*5-2.5}));
+  let f=0;const go=()=>{if(f++>200){ctx.clearRect(0,0,cv.width,cv.height);return;}ctx.clearRect(0,0,cv.width,cv.height);ps.forEach(p=>{p.y+=p.spd;p.ang+=p.spin;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.ang*Math.PI/180);ctx.fillStyle=p.c;ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);ctx.restore();});requestAnimationFrame(go);};go();
+}
+
+// INIT Firebase on page load
+window.addEventListener('load', function(){
+  try {
+    firebase.initializeApp({
+      apiKey:"AIzaSyDNFgw-S3Qdbq08R-0FjuMfMAlPJcIaRiI",
+      authDomain:"sabaq-19071.firebaseapp.com",
+      databaseURL:"https://sabaq-19071-default-rtdb.firebaseio.com",
+      projectId:"sabaq-19071",
+      storageBucket:"sabaq-19071.firebasestorage.app",
+      messagingSenderId:"326460170930",
+      appId:"1:326460170930:web:fc9bf3e2a20b3667a35fab"
+    });
+    db = firebase.database();
+  } catch(e) { console.error('Firebase init error:', e); }
+  const n=localStorage.getItem('sjName');
+  if(n)document.getElementById('playerName').value=n;
+});
+</script>
+</body>
+</html>
